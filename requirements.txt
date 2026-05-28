@@ -1,0 +1,5 @@
+# Libraries available to STUDENT code (the service itself uses only stdlib).
+# LangChain 1.x — v1 agent API: `from langchain.agents import create_agent`.
+langchain>=1.0
+langchain-openai>=0.3
+langgraph>=1.0

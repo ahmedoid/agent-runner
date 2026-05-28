@@ -1,0 +1,37 @@
+# agent-runner — runs student LangChain code with a key-injecting proxy.
+# Deployed on the Hostinger VPS via the Docker Manager API (GitHub-URL mode: the box
+# clones this repo and builds the image). Secrets come from the API `environment` field
+# (-> the stack's .env), NEVER committed here.
+#
+# Exposed as a host port over HTTP (like Judge0 on :2358), gated by EXECUTE_AUTH_TOKEN.
+# TLS via Traefik is a later step (when a domain points at the box — same task as Judge0 HTTPS).
+services:
+  agent-runner:
+    build: .
+    container_name: agent-runner
+    restart: unless-stopped
+    environment:
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - EXECUTE_AUTH_TOKEN=${EXECUTE_AUTH_TOKEN:-}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.deepseek.com/v1}
+      - LLM_MODELS=${LLM_MODELS:-deepseek-chat}
+      - RUN_TIMEOUT_S=${RUN_TIMEOUT_S:-30}
+      - MAX_LLM_CALLS_PER_RUN=${MAX_LLM_CALLS_PER_RUN:-6}
+    ports:
+      - "8090:8090"
+    # Hard caps — arbitrary student code runs here.
+    mem_limit: 768m
+    cpus: "1.0"
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8090/health',timeout=3).status==200 else 1)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
